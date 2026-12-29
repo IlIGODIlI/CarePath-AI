@@ -24,7 +24,6 @@ from app.core.interfaces import (
     TextExtractionService,
 )
 from app.core.logging import get_logger
-from app.core.validation import validate_image_bytes
 from app.schemas.ocr import (
     BoundingBox,
     ExtractedTextLine,

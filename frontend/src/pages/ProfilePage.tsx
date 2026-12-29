@@ -6,9 +6,9 @@ export default function ProfilePage() {
   const { patient, updatePatientProfile, isLoading, error } = usePatient();
   
   const [name, setName] = useState('');
-  const [age, setAge] = useState<number>(30);
-  const [gender, setGender] = useState('Male');
-  const [bloodType, setBloodType] = useState('O+');
+  const [age, setAge] = useState<number | ''>('');
+  const [gender, setGender] = useState('');
+  const [bloodType, setBloodType] = useState('');
   const [allergiesInput, setAllergiesInput] = useState('');
   const [medicalHistory, setMedicalHistory] = useState('');
   const [currentSymptoms, setCurrentSymptoms] = useState('');
@@ -19,9 +19,9 @@ export default function ProfilePage() {
   useEffect(() => {
     if (patient) {
       setName(patient.name || '');
-      setAge(patient.age || 30);
-      setGender(patient.gender || 'Male');
-      setBloodType(patient.blood_type || 'O+');
+      setAge(patient.age ?? '');
+      setGender(patient.gender || '');
+      setBloodType(patient.blood_type || '');
       setAllergiesInput(patient.allergies?.join(', ') || '');
       setMedicalHistory(patient.medical_history || '');
       setCurrentSymptoms(patient.current_symptoms || '');
@@ -39,7 +39,7 @@ export default function ProfilePage() {
     try {
       await updatePatientProfile({
         name,
-        age: Number(age),
+        age: age === '' ? null : age,
         gender,
         blood_type: bloodType,
         allergies,
@@ -89,7 +89,7 @@ export default function ProfilePage() {
             <input
               type="number"
               value={age}
-              onChange={(e) => setAge(Number(e.target.value))}
+              onChange={(e) => setAge(e.target.value === '' ? '' : Number(e.target.value))}
               min="0"
               max="130"
               className="w-full bg-brand-bg border border-brand-slate/15 rounded-xl px-4 py-3 text-sm focus:border-brand-lavender focus:ring-1 focus:ring-brand-lavender outline-none transition-all"
@@ -106,6 +106,7 @@ export default function ProfilePage() {
               onChange={(e) => setGender(e.target.value)}
               className="w-full bg-brand-bg border border-brand-slate/15 rounded-xl px-4 py-3 text-sm focus:border-brand-lavender focus:ring-1 focus:ring-brand-lavender outline-none transition-all"
             >
+              <option value="">Not given</option>
               <option value="Male">Male</option>
               <option value="Female">Female</option>
               <option value="Other">Other</option>

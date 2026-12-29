@@ -7,7 +7,7 @@ import math
 import re
 import time
 from dataclasses import dataclass
-from typing import Any, Iterable, Sequence
+from typing import Any
 
 from app.core.config import settings
 from app.core.exceptions import InputValidationError, ModelInferenceError
@@ -1017,6 +1017,8 @@ class RAGKnowledgeEngine(KnowledgeRetrievalService):
             token.lower()
             for token in self._TOKEN_PATTERN.findall(text)
         }
+        # "first-line" should also match a question that says "first line"
+        tokens |= {part for token in tokens for part in token.split("-")}
 
         return {
             token

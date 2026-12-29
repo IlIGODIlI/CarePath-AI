@@ -1,9 +1,7 @@
 from typing import Any, List, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from database.crud import system_crud
 from database.models import Notification
-import uuid
 from datetime import datetime, timezone
 
 from database.crud.utils import safe_uuid

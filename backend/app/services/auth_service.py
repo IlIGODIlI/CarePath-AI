@@ -16,9 +16,9 @@ from database.models import User
 
 # Import hashing helpers — try backend path first, then root-level fallback
 try:
-    from app.core.security import get_password_hash, verify_password
+    from app.core.security import get_password_hash, is_legacy_hash, verify_password
 except ImportError:
-    from backend.app.core.security import get_password_hash, verify_password
+    from backend.app.core.security import get_password_hash, is_legacy_hash, verify_password
 
 
 def register_user(session: Session, email: str, plaintext_password: str) -> User:
@@ -57,11 +57,13 @@ def authenticate_user(session: Session, email: str, password_input: str) -> Opti
     if not user:
         return None
 
-    # Verify password with hash or fallback for legacy demo users
-    if verify_password(password_input, user.password_hash) or user.password_hash == password_input:
-        return user
+    if not verify_password(password_input, user.password_hash):
+        return None
 
-    return None
+    if is_legacy_hash(user.password_hash):  # move old accounts to a salted hash
+        user.password_hash = get_password_hash(password_input)
+        session.commit()
+    return user
 
 
 def get_user_profile(session: Session, user_id: Any) -> Optional[User]:

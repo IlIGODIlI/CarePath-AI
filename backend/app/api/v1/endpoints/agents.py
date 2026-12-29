@@ -11,10 +11,11 @@ from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app.agents.graph import run_carepath_agents, stream_carepath_agents
+from app.agents.graph import read_result, run_carepath_agents, stream_carepath_agents
 from app.agents.specs import AGENT_SPECIFICATIONS
 from app.core.logging import logger
 from database.connections import get_db
+from app.core.security import get_current_user
 from sqlalchemy.orm import Session
 from app.services import analysis_service
 
@@ -50,55 +51,48 @@ class OrchestrationResponse(BaseModel):
 
 
 @router.post("/orchestrate", response_model=OrchestrationResponse)
-async def orchestrate_agents(payload: OrchestrationRequest):
+async def orchestrate_agents(payload: OrchestrationRequest, current_user=Depends(get_current_user)):
     """
     Triggers the autonomous 11-agent LangGraph orchestration pipeline.
     """
-    logger.info(f"Starting Multi-Agent Orchestration session_id={payload.session_id} prompt={payload.raw_prompt[:60]}")
+    logger.info(f"Starting Multi-Agent Orchestration session_id={payload.session_id}")
     try:
         final_state = await run_carepath_agents(
             session_id=payload.session_id,
-            patient_id=payload.patient_id,
+            patient_id=str(current_user.user_id),
             raw_prompt=payload.raw_prompt,
             image_urls=payload.uploaded_image_urls,
             doc_urls=payload.uploaded_doc_urls
         )
 
-        def to_dict(obj):
-            if hasattr(obj, "dict"):
-                return obj.dict()
-            elif hasattr(obj, "model_dump"):
-                return obj.model_dump()
-            return obj
-
+        result = read_result(final_state)
         return OrchestrationResponse(
-            session_id=final_state.get("session_id"),
-            patient_id=final_state.get("patient_id"),
-            is_emergency=final_state.get("is_emergency", False),
-            emergency_alerts=final_state.get("emergency_alerts", []),
-            workflow_completed=final_state.get("workflow_completed", False),
-            overall_confidence=final_state.get("overall_confidence", 0.0),
-            current_agent_id=final_state.get("current_agent_id", "DONE"),
+            session_id=payload.session_id,
+            patient_id=str(current_user.user_id),
+            is_emergency=result["is_emergency"],
+            emergency_alerts=[final_state["emergency_reasoning"]] if final_state.get("emergency_reasoning") else [],
+            workflow_completed=True,
+            overall_confidence=result["confidence"],
+            current_agent_id="DONE",
             execution_history=final_state.get("execution_history", []),
-            structured_symptoms=to_dict(final_state.get("structured_symptoms")),
-            vision_findings=to_dict(final_state.get("vision_findings")),
-            parsed_docs=to_dict(final_state.get("parsed_docs")),
-            clinical_timeline=[to_dict(item) for item in final_state.get("clinical_timeline", [])],
-            retrieved_evidence=[to_dict(item) for item in final_state.get("retrieved_evidence", [])],
-            differential_specialties=[to_dict(item) for item in final_state.get("differential_specialties", [])],
-            referral_recommendation=to_dict(final_state.get("referral_recommendation")),
-            care_plan=to_dict(final_state.get("care_plan")),
-            followup_scheduled=to_dict(final_state.get("followup_scheduled"))
+            structured_symptoms={"symptoms": final_state.get("structured_symptoms") or []},
+            clinical_timeline=final_state.get("patient_timeline") or [],
+            retrieved_evidence=final_state.get("rag_evidence_docs") or [],
+            differential_specialties=result["hypotheses"],
+            referral_recommendation=final_state.get("referral_details"),
+            care_plan=final_state.get("care_plan_details"),
+            followup_scheduled=final_state.get("follow_up_schedule") or None,
         )
     except Exception as e:
         logger.error(f"Multi-Agent Orchestration Failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Agent workflow error: {str(e)}")
+        raise HTTPException(status_code=500, detail="The agent workflow failed. Please try again.")
 
 
 @router.post("/orchestrate/stream")
 async def stream_orchestrate_agents(
     payload: OrchestrationRequest, 
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     """
     Triggers the autonomous 11-agent LangGraph orchestration pipeline and streams progress via SSE.
@@ -111,7 +105,7 @@ async def stream_orchestrate_agents(
             
             current_state = {
                 "session_id": payload.session_id,
-                "patient_id": payload.patient_id,
+                "patient_id": str(current_user.user_id),
                 "raw_prompt": payload.raw_prompt,
                 "uploaded_image_urls": payload.uploaded_image_urls,
                 "uploaded_doc_urls": payload.uploaded_doc_urls,
@@ -121,7 +115,7 @@ async def stream_orchestrate_agents(
 
             async for event in stream_carepath_agents(
                 session_id=payload.session_id,
-                patient_id=payload.patient_id,
+                patient_id=str(current_user.user_id),
                 raw_prompt=payload.raw_prompt,
                 image_urls=payload.uploaded_image_urls,
                 doc_urls=payload.uploaded_doc_urls
@@ -143,7 +137,7 @@ async def stream_orchestrate_agents(
                         yield f"data: {json.dumps(event_data)}\n\n"
             
             try:
-                analysis = analysis_service.start_analysis(db, payload.patient_id, current_state)
+                analysis = analysis_service.start_analysis(db, str(current_user.user_id), current_state)
                 db.commit()
                 yield f"data: {json.dumps({'status': 'done', 'analysis_id': str(analysis.analysis_id)})}\n\n"
             except Exception as e:
@@ -153,7 +147,7 @@ async def stream_orchestrate_agents(
                 
         except Exception as e:
             logger.error(f"Multi-Agent Orchestration Stream Failed: {str(e)}")
-            yield f"data: {json.dumps({'status': 'error', 'message': str(e)})}\n\n"
+            yield f"data: {json.dumps({'status': 'error', 'message': 'The agent workflow failed. Please try again.'})}\n\n"
             
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 

@@ -43,18 +43,10 @@ export function PatientProvider({ children }: { children: React.ReactNode }) {
       const data = await patientService.getPatient(id);
       setPatient(data);
     } catch (err: any) {
-      console.warn('Could not fetch patient profile from server, using default profile state:', err);
-      setPatient({
-        id: id,
-        user_id: id,
-        name: 'Aryan Nair',
-        age: 32,
-        gender: 'Male',
-        blood_type: 'O+',
-        allergies: ['Dust Mites', 'Pollen'],
-        medical_history: 'Mild Bronchial Hyperreactivity & Seasonal Allergies.',
-        current_symptoms: 'Nocturnal dry cough and mild exertional dyspnea for 3 days.',
-      });
+      // Never fill in a stand-in: someone could act on another person's medical details
+      console.warn('Could not fetch patient profile:', err);
+      setPatient(null);
+      setError('Your profile could not be loaded. Please try again.');
     } finally {
       setIsLoading(false);
     }

@@ -10,9 +10,8 @@ from __future__ import annotations
 
 import re
 import time
-from typing import List, Optional, Set, Dict
+from typing import List, Optional, Set
 
-from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.interfaces import CaseQuestionService, ServiceHealthStatus, ServiceAvailability
 from app.core.prompt_safety import sanitize_untrusted_text, detect_prompt_injection
@@ -23,7 +22,6 @@ from app.schemas.case_questions import (
     QuestionCategory,
     QuestionPriority,
 )
-from app.schemas.patient_summary import PatientSummaryReport
 from app.schemas.ocr import PrescriptionItem, LabMetricItem
 from app.schemas.nlp import BioNERResult
 from app.models.common import ClinicalTimelineEvent

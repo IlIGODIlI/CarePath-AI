@@ -5,12 +5,12 @@ Provides controlled, authorization-scoped context aggregation for LLM reasoning.
 Ensures patient data isolation by strictly filtering all queries by patient_id/user_id.
 """
 
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 from datetime import datetime
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from app.core.logging import logger
-from app.database.models import User, Encounter, Attachment, AuditLog
+from app.database.models import User, Encounter
 
 
 class PatientContextService:

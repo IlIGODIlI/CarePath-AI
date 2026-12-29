@@ -1,8 +1,9 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from database.connections import get_db
+from app.core.security import get_current_user, owned_patient_id, verify_patient_ownership
 from app.services import doctor_service
 
 router = APIRouter(prefix="/doctor", tags=["Doctor Bridge"])
@@ -29,17 +30,19 @@ class DoctorFeedbackCreate(BaseModel):
     response: Optional[str] = None
 
 @router.post("/consultations", status_code=201)
-def create_consultation(data: ConsultationCreate, db: Session = Depends(get_db)):
+def create_consultation(data: ConsultationCreate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    verify_patient_ownership(current_user, data.user_id)
     return doctor_service.create_consultation(db, data.model_dump())
 
 @router.get("/consultations/{patient_id}")
-def get_consultations(patient_id: str, db: Session = Depends(get_db)):
+def get_consultations(patient_id: str = Depends(owned_patient_id), db: Session = Depends(get_db)):
     return doctor_service.get_patient_consultations(db, patient_id)
 
 @router.post("/feedback", status_code=201)
-def submit_doctor_feedback(data: DoctorFeedbackCreate, db: Session = Depends(get_db)):
+def submit_doctor_feedback(data: DoctorFeedbackCreate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    verify_patient_ownership(current_user, data.user_id)
     return doctor_service.add_doctor_feedback(db, data.model_dump())
 
 @router.get("/recommendations/{patient_id}")
-def get_recommendations_for_review(patient_id: str, db: Session = Depends(get_db)):
+def get_recommendations_for_review(patient_id: str = Depends(owned_patient_id), db: Session = Depends(get_db)):
     return doctor_service.get_doctor_recommendations(db, patient_id)

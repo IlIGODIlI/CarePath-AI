@@ -18,9 +18,9 @@ export interface Patient {
   id: string;
   user_id: string;
   name: string;
-  age: number;
-  gender: string;
-  blood_type?: string;
+  age: number | null;
+  gender: string | null;
+  blood_type?: string | null;
   allergies?: string[];
   medical_history?: string;
   current_symptoms?: string;

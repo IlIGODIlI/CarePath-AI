@@ -54,6 +54,7 @@ def test_ingest_duplicate_prevention_and_idempotency():
 
 
 def test_embedding_generation():
+    pytest.importorskip("sentence_transformers", reason="large optional model")
     embedder = MedicalEmbedder(provider="local")
     docs = ["This is a test document.", "Another test document."]
     embeddings = embedder(docs)

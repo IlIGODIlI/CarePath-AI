@@ -5,7 +5,7 @@ Defines the architectural contract, responsibilities, tools, and error handling
 rules for all 11 agents in the Multi-Agent Navigation System.
 """
 
-from typing import Dict, List, Any
+from typing import Dict, List
 from pydantic import BaseModel
 
 

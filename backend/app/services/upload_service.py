@@ -188,6 +188,7 @@ def process_and_save_upload(
     now = datetime.now(timezone.utc)
     file_id = uuid.uuid4()
     uid = safe_uuid(user_id)
+    filename = os.path.basename(filename.replace("\\", "/")) or "upload"  # never trust a client path
     
     # Save file to uploads directory
     upload_dir = os.path.join("uploads", str(user_id))

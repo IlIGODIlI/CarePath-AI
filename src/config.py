@@ -13,10 +13,7 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "CarePath AI Backend"
     API_V1_STR: str = "/api/v1"
 
-    SECRET_KEY: str = "super_secret_temporary_key_change_in_production_1234567890"
-    ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    # Token settings are read in backend/app/core/security.py
 
     HOST: str = "0.0.0.0"
     PORT: int = 8000

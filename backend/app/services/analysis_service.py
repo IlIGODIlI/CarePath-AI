@@ -1,6 +1,7 @@
 from typing import Any, Optional, List, Dict
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+from app.agents.graph import read_result
 from database.crud import ai_crud
 from database.models import AIAnalysis
 import uuid
@@ -9,29 +10,15 @@ from datetime import datetime, timezone
 from database.crud.utils import safe_uuid
 
 from database.crud import clinical_crud, system_crud
-from database.models import User, PatientProfile
 
 def start_analysis(session: Session, patient_id: str, final_state: dict = None) -> AIAnalysis:
     now = datetime.now(timezone.utc)
     analysis_id = uuid.uuid4()
     uid = safe_uuid(patient_id)
     
-    # If patient_id is not a valid UUID format (e.g. 'demo_user'), find or create a user in DB
     if not uid:
-        user = session.query(User).first()
-        if user:
-            uid = user.user_id
-        else:
-            uid = uuid.uuid4()
-            try:
-                new_user = User(user_id=uid, email="patient@carepath.ai", password_hash="dummy_hash", created_at=now, updated_at=now)
-                session.add(new_user)
-                session.flush()
-                profile = PatientProfile(profile_id=uuid.uuid4(), user_id=uid, full_name="CarePath Patient", date_of_birth=now.date(), gender="Male", created_at=now, updated_at=now)
-                session.add(profile)
-                session.flush()
-            except Exception as e:
-                print(f"Warning creating fallback user for analysis: {e}")
+        # Falling back to another account would file one person's results under someone else
+        raise ValueError("A valid patient id is required")
 
     # 1. Create a SymptomSession record
     session_id = uuid.uuid4()
@@ -61,25 +48,15 @@ def start_analysis(session: Session, patient_id: str, final_state: dict = None) 
     else:
         findings_text = "Multi-agent CarePath orchestration initialized for patient context analysis."
 
-    # Default mock values if final_state is missing
-    final_state = final_state or {}
-    
-    # 2. Extract values from LangGraph final_state
-    differential = final_state.get("differential_specialties", [])
-    diff_str = "\n".join([f"{idx+1}. {d.specialty_name} - {d.clinical_rationale}" for idx, d in enumerate(differential)]) if differential else "1. Unspecified Condition - Evaluation Needed"
-    
-    confidence = final_state.get("overall_confidence", 0.95)
-    risk_level = final_state.get("urgency_level", "routine").lower()
-    
-    if final_state.get("is_emergency"):
-        risk_level = "critical"
-    
-    summary_text = "CarePath multi-agent clinical reasoning completed."
-    care_plan = final_state.get("care_plan", {})
-    if hasattr(care_plan, 'plain_language_summary'):
-        summary_text = care_plan.plain_language_summary
-    elif isinstance(care_plan, dict) and care_plan.get("plain_language_summary"):
-        summary_text = care_plan.get("plain_language_summary")
+    # 2. Read the workflow's result. Without one, say so instead of storing made-up scores.
+    if final_state:
+        result = read_result(final_state)
+        diff_str = "\n".join(f"{n}. {h['condition_name']} - {h['rationale']}" for n, h in enumerate(result["hypotheses"], 1))
+        confidence, summary_text = result["confidence"], result["summary"]
+        risk_level = "critical" if result["is_emergency"] else result["urgency"].lower()
+    else:
+        diff_str, confidence, risk_level = "", 0.0, "routine"
+        summary_text = "No assessment has been made yet."
 
     analysis = ai_crud.create_analysis(
         session=session,

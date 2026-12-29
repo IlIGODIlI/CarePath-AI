@@ -1,23 +1,21 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from database.connections import get_db
+from app.core.security import get_current_user, get_owned_or_404
 from database.models import MedicalFile
-from database.crud.utils import safe_uuid
-from typing import List, Any, Optional
 
 router = APIRouter(prefix="/records", tags=["Records"])
 
 @router.get("")
 @router.get("/")
-def get_medical_records(patient_id: Optional[str] = None, db: Session = Depends(get_db)):
-    if patient_id:
-        uid = safe_uuid(patient_id)
-        if uid:
-            files = db.query(MedicalFile).filter(MedicalFile.user_id == uid).order_by(MedicalFile.upload_date.desc()).all()
-        else:
-            files = db.query(MedicalFile).order_by(MedicalFile.upload_date.desc()).all()
-    else:
-        files = db.query(MedicalFile).order_by(MedicalFile.upload_date.desc()).all()
+def get_medical_records(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    """The signed-in user's own documents."""
+    files = (
+        db.query(MedicalFile)
+        .filter(MedicalFile.user_id == current_user.user_id)
+        .order_by(MedicalFile.upload_date.desc())
+        .all()
+    )
 
     records = []
     for f in files:
@@ -45,12 +43,7 @@ def get_medical_records(patient_id: Optional[str] = None, db: Session = Depends(
     return records
 
 @router.delete("/{record_id}")
-def delete_medical_record(record_id: str, db: Session = Depends(get_db)):
-    rid = safe_uuid(record_id)
-    if rid:
-        f = db.query(MedicalFile).filter(MedicalFile.file_id == rid).first()
-        if f:
-            db.delete(f)
-            db.commit()
-            return {"status": "deleted", "id": record_id}
+def delete_medical_record(record_id: str, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    db.delete(get_owned_or_404(db, MedicalFile, record_id, current_user))
+    db.commit()
     return {"status": "deleted", "id": record_id}

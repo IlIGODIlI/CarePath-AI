@@ -7,14 +7,12 @@ Strictly adheres to non-prescriptive medication safety boundaries.
 
 from __future__ import annotations
 
-import re
 import time
-from typing import List, Optional, Dict, Any, Set
+from typing import List
 
-from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.interfaces import PersonalizedCarePlanService, ServiceHealthStatus, ServiceAvailability
-from app.core.prompt_safety import sanitize_untrusted_text, detect_prompt_injection
+from app.core.prompt_safety import detect_prompt_injection
 from app.schemas.personalized_care_plan import (
     PersonalizedCarePlanRequest,
     PersonalizedCarePlanReport,

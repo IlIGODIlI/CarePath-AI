@@ -7,7 +7,7 @@ into differential care navigation pathways using Gemini 3.6 Flash.
 
 from datetime import datetime, timezone
 from typing import Dict, Any, List
-from src.agents.state import CarePathState, UrgencyLevel
+from src.agents.state import CarePathState
 from src.core.logging import logger
 from app.services.ai_providers import GeminiProvider
 

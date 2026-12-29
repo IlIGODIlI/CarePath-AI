@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 import pytest
 from src.agents.state import (
     CarePathState,
@@ -52,3 +55,14 @@ def test_carepath_state_integrity():
     assert len(state["rag_evidence_docs"]) == 1
     assert state["recommended_specialty"] == "General Surgery"
     assert state["confidence_score"] == 0.85
+
+
+def test_every_key_the_agents_use_is_declared():
+    """LangGraph drops undeclared keys, which once made the reviewer run forever."""
+    folder = Path(__file__).resolve().parents[2] / "src" / "agents"
+    used = {
+        key
+        for file in folder.rglob("*.py")
+        for key in re.findall(r"""state(?:\.get\(|\[)["'](\w+)["']""", file.read_text(encoding="utf-8"))
+    }
+    assert used - set(CarePathState.__annotations__) == set()

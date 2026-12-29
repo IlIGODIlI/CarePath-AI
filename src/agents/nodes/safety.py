@@ -1,6 +1,6 @@
 import re
 from datetime import datetime
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List
 from src.agents.state import CarePathState, UrgencyLevel
 from src.core.logging import logger
 

@@ -1,6 +1,15 @@
 """Tests for OCR processing pipeline and API endpoints."""
 import io
+
+import pytest
 from PIL import Image, ImageDraw, ImageFont
+
+from app.services.ocr_engine import ocr_engine
+
+
+needs_ocr = pytest.mark.skipif(
+    ocr_engine._backend_name is None, reason="needs Tesseract or EasyOCR installed"
+)
 
 
 def create_sample_prescription_image() -> bytes:
@@ -14,6 +23,7 @@ def create_sample_prescription_image() -> bytes:
     return buf.getvalue()
 
 
+@needs_ocr
 def test_ocr_extract_endpoint(client):
     img_bytes = create_sample_prescription_image()
     files = {"file": ("prescription.png", img_bytes, "image/png")}

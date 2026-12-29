@@ -16,11 +16,9 @@ Endpoints:
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
-from typing import List, Optional
 import uuid
 import datetime
 import json
-import asyncio
 
 try:
     from database.models import PatientUpdate, TimelineEvent, AIAnalysis, SymptomSession
@@ -29,6 +27,7 @@ except ImportError:
     from app.database.models import PatientUpdate, TimelineEvent, AIAnalysis, SymptomSession
     from app.database.connections import get_db
 
+from app.core.logging import logger
 from app.core.security import get_current_user, verify_patient_ownership
 
 
@@ -127,8 +126,7 @@ async def trigger_analysis(
     """
     verify_patient_ownership(current_user, req.patient_id)
 
-    from app.agents.graph import carepath_graph
-    import uuid as _uuid
+    from app.agents.graph import carepath_graph, initial_state, read_result
 
     # ── 1. Load full patient history from database ─────────────────────────────
     updates = (
@@ -165,89 +163,28 @@ async def trigger_analysis(
             "summary": prev_analysis_record.summary,
         }
 
-    # ── 3. Build enriched LangGraph initial state with full historical context ─
-    session_id = str(_uuid.uuid4())
-    initial_state = {
-        "session_id": session_id,
-        "patient_id": req.patient_id,
-        "raw_prompt": prompt,
-        # Core complaint fields (mapped from raw_prompt for backend graph compatibility)
-        "chief_complaint": prompt,
-        "symptoms_duration": None,
-        "symptoms_severity": None,
-        "attachments": [],
-        # ─── LONGITUDINAL CONTEXT — this is the critical injection ───────────
-        "historical_context": historical_context,
-        "previous_analysis": previous_analysis_dict,
-        # ────────────────────────────────────────────────────────────────────
-        "uploaded_image_urls": [],
-        "uploaded_doc_urls": [],
-        "is_emergency": False,
-        "emergency_alerts": [],
-        "workflow_completed": False,
-        "overall_confidence": 1.0,
-        "current_agent_id": "supervisor",
-        "execution_history": [],
-        "clinical_timeline": [],
-        "retrieved_evidence": [],
-        "differential_specialties": [],
-        "changed_factors": [],
-        "new_information": [],
-        "missing_information": [],
-        "structured_symptoms": [],
-        "vision_results": [],
-        "ocr_results": [],
-        "demographics": {},
-        "patient_timeline": [],
-        "clinical_hypotheses": [],
-        "confidence_score": 1.0,
-        "urgency_level": "ROUTINE",
-        "needs_more_info": False,
-        "missing_info_queries": [],
-        "human_approved": True,
-        "human_feedback": None,
-        "referral": None,
-        "care_plan": None,
-        "follow_up": None,
-        "alerts": [],
-        "agent_status_tracking": {},
-        "next_agent": "supervisor",
-        "error_state": None,
-        # Legacy fields used by older router
-        "memory_context": None,
-        "rag_evidence_docs": None,
-        "recommended_specialty": None,
-        "patient_care_plan": None,
-        "follow_up_schedule": None,
-        "awaiting_doctor_review": False,
-        "is_paused": False,
-        "request_type": "symptom",
-        "encounter_id": session_id,
-        "started_at": datetime.datetime.now(datetime.timezone.utc),
-    }
+    # ── 3. Build the graph input, including the patient's history ──────────────
+    state_in = initial_state(
+        req.patient_id, prompt, historical_context=historical_context, previous_analysis=previous_analysis_dict
+    )
 
     # ── 4. Invoke real LangGraph ────────────────────────────────────────────────
-    final_state = {}
     try:
-        final_state = await carepath_graph.ainvoke(initial_state)
+        final_state = await carepath_graph.ainvoke(state_in)
     except Exception as e:
-        # Fallback state when external LLM call is unavailable
-        final_state = dict(initial_state)
-        final_state["clinical_hypotheses"] = [{"condition_name": "Symptom Evaluation", "rationale": f"Based on reported: {prompt}", "likelihood_score": 0.8}]
-        final_state["recommended_specialty"] = "General Practice"
-        final_state["summary"] = f"CarePath analysis for: {prompt}."
-        final_state["changed_factors"] = ["Rule-based fallback evaluation applied"]
+        # Never store or show an invented assessment. The update itself is already saved.
+        logger.error("clinical_graph_failed", error_type=type(e).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI analysis is temporarily unavailable. Your update is saved. Please try again.",
+        ) from e
 
     # ── 5. Extract real agent outputs ──────────────────────────────────────────
-    hypotheses = final_state.get("clinical_hypotheses") or []
-    referral = final_state.get("referral")
-    care_plan_obj = final_state.get("care_plan")
-    follow_up_obj = final_state.get("follow_up")
-
-    # Agent-generated changed_factors (from ClinicalReasoningAgent reading historical_context)
-    agent_changed_factors = list(final_state.get("changed_factors") or [])
-    agent_new_information = list(final_state.get("new_information") or [])
-    agent_missing_information = list(final_state.get("missing_information") or [])
+    result = read_result(final_state)
+    hypotheses = result["hypotheses"]
+    agent_changed_factors: list = []
+    agent_new_information: list = []
+    agent_missing_information = list(result["missing_information"])
 
     # Supplement with endpoint-level progression detection using full history
     if historical_context and len(historical_context) > 1:
@@ -261,45 +198,16 @@ async def trigger_analysis(
             if entry not in agent_new_information:
                 agent_new_information.append(entry)
 
-    # Build structured findings from real agent outputs
     if hypotheses:
-        findings_text = "; ".join(
-            f"{h.condition_name}: {h.rationale}"
-            if hasattr(h, "condition_name")
-            else str(h)
-            for h in hypotheses
-        )
-        differential = "\n".join(
-            f"{i + 1}. {h.condition_name if hasattr(h, 'condition_name') else h}"
-            for i, h in enumerate(hypotheses)
-        )
+        findings_text = "; ".join(f"{h['condition_name']}: {h['rationale']}" for h in hypotheses)
+        differential = "\n".join(f"{n}. {h['condition_name']}" for n, h in enumerate(hypotheses, 1))
     else:
-        findings_text = "General evaluation based on reported symptoms and patient history."
-        differential = "1. General symptom review — specialist evaluation recommended"
-
-    if referral and hasattr(referral, "primary_specialty"):
-        urgency_val = referral.urgency.value if hasattr(referral.urgency, "value") else str(referral.urgency)
-        summary_text = (
-            f"Recommended specialist: {referral.primary_specialty} ({urgency_val}). "
-            f"{referral.clinical_rationale}"
-        )
-    else:
-        summary_text = "Comprehensive evaluation recommended. Please consult a healthcare professional."
+        findings_text = "No pattern was identified from the reported symptoms."
+        differential = ""
+    summary_text = result["summary"]
+    risk_level = {"EMERGENCY": "critical", "URGENT": "high"}.get(result["urgency"], "medium")
 
     # ── 6. Persist versioned AIAnalysis ───────────────────────────────────────
-    try:
-        referral_json = None
-        care_plan_json = None
-        follow_up_json = None
-        if referral and hasattr(referral, "model_dump"):
-            referral_json = json.dumps(referral.model_dump(), default=str)
-        if care_plan_obj and hasattr(care_plan_obj, "model_dump"):
-            care_plan_json = json.dumps(care_plan_obj.model_dump(), default=str)
-        if follow_up_obj and hasattr(follow_up_obj, "model_dump"):
-            follow_up_json = json.dumps(follow_up_obj.model_dump(), default=str)
-    except Exception:
-        referral_json = care_plan_json = follow_up_json = None
-
     now_ts = datetime.datetime.now(datetime.timezone.utc)
     session_id_val = uuid.uuid4()
     session_type_val = "reassessment" if prev_analysis_record else "initial"
@@ -321,8 +229,8 @@ async def trigger_analysis(
         analysis_type="differential_diagnosis",
         findings=findings_text,
         differential_list=differential,
-        confidence_score=0.85,
-        risk_level="medium",
+        confidence_score=result["confidence"],
+        risk_level=risk_level,
         summary=summary_text,
         previous_analysis_id=prev_analysis_record.analysis_id if prev_analysis_record else None,
         changed_factors=json.dumps(agent_changed_factors) if agent_changed_factors else None,
@@ -339,8 +247,8 @@ async def trigger_analysis(
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to persist analysis: {db_err}",
-        )
+            detail="The analysis could not be saved.",
+        ) from db_err
 
     # ── 7. Return structured response ──────────────────────────────────────────
     response = {
@@ -358,14 +266,14 @@ async def trigger_analysis(
     }
 
     # Surface referral and care plan for frontend convenience
-    if referral and hasattr(referral, "primary_specialty"):
+    if result["specialty"]:
         response["referral"] = {
-            "specialist": referral.primary_specialty,
-            "urgency": urgency_val,
-            "rationale": referral.clinical_rationale,
-            "timeframe": referral.suggested_timeframe,
-            "preparation": referral.preparation_instructions,
+            "specialist": result["specialty"],
+            "urgency": result["urgency"],
+            "rationale": result["rationale"],
         }
+    response["care_plan"] = result["care_plan"]
+    response["is_emergency"] = result["is_emergency"]
 
     return response
 

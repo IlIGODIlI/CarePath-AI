@@ -1,8 +1,7 @@
-import asyncio
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
-from src.agents.state import CarePathState, ClinicalHypothesis, UrgencyCategory
+from src.agents.state import CarePathState, ClinicalHypothesis
 from src.config import settings
 from src.core.logging import logger
 

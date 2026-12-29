@@ -5,14 +5,13 @@ results and safely hands new clinical needs to the existing medical workflow.
 """
 from __future__ import annotations
 
-import asyncio
 import json
 import re
 import uuid
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 

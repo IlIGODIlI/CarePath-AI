@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database.connections import get_db
+from app.core.security import owned_patient_id
 
 try:
     from app.services import analytics_service
@@ -10,7 +11,7 @@ except ImportError:
 router = APIRouter(prefix="/analytics", tags=["Analytics & Dashboard"])
 
 @router.get("/{patient_id}")
-def get_patient_analytics(patient_id: str, db: Session = Depends(get_db)):
+def get_patient_analytics(patient_id: str = Depends(owned_patient_id), db: Session = Depends(get_db)):
     """
     Computes clinical continuity metrics, medication adherence %,
     care plan completion rates, and symptom severity distributions for a patient.

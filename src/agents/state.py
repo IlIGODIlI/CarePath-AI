@@ -86,3 +86,14 @@ class CarePathState(TypedDict):
     next_agent: str
     execution_history: List[AgentExecutionStep]
     error_state: Optional[str]
+
+    # LangGraph silently drops keys that aren't declared here, so every key a node reads or
+    # writes needs a line. tests/graph/test_state.py checks this.
+    historical_context: List[Dict[str, Any]]
+    previous_analysis: Optional[Dict[str, Any]]
+    patient_context: Optional[Dict[str, Any]]
+    missing_information: List[str]
+    retrieved_evidence: List[Dict[str, Any]]
+    vision_results: List[Dict[str, Any]]
+    agent_status_tracking: Dict[str, Any]
+    grok_review: Optional[Dict[str, Any]]

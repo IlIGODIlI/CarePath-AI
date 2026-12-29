@@ -2,7 +2,6 @@
 Configures structlog for structured logging across CarePath AI.
 """
 import logging
-import sys
 import structlog
 
 _ROOT_LOGGER_NAME = "carepath_ai"

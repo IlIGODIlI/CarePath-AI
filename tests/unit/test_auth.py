@@ -1,4 +1,5 @@
 import pytest
+from fastapi import HTTPException
 from backend.app.core.security import (
     get_password_hash,
     verify_password,
@@ -29,7 +30,8 @@ def test_jwt_access_token_creation_and_decoding():
 
 
 def test_invalid_jwt_decoding_raises_error():
-    """Test that corrupted JWT token raises ValueError."""
+    """A corrupted token is refused with a 401."""
     invalid_token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.invalidpayload.invalid signature"
-    with pytest.raises(ValueError, match="Invalid or expired JWT token"):
+    with pytest.raises(HTTPException) as error:
         decode_access_token(invalid_token)
+    assert error.value.status_code == 401

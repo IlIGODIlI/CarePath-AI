@@ -9,10 +9,8 @@ from __future__ import annotations
 
 import re
 import time
-from datetime import datetime
-from typing import List, Optional, Dict, Any, Tuple
+from typing import List
 
-from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.interfaces import FollowUpIntelligenceService, ServiceHealthStatus, ServiceAvailability
 from app.core.prompt_safety import sanitize_untrusted_text, detect_prompt_injection

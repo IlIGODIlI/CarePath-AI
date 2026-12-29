@@ -59,7 +59,6 @@ class VisionEngine(VisionAnalysisService):
     def _init_models(self):
         """Initialize PyTorch vision classification pipeline if available."""
         try:
-            import torch
             import torchvision.transforms as transforms
             self._torch_available = True
             self._transform = transforms.Compose([

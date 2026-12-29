@@ -11,7 +11,6 @@ import re
 import time
 from typing import List, Optional, Set, Dict, Tuple
 
-from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.interfaces import ClinicalExtractionService, ServiceHealthStatus, ServiceAvailability
 from app.core.prompt_safety import sanitize_untrusted_text, detect_prompt_injection
@@ -27,8 +26,6 @@ from app.schemas.clinical_extraction import (
     ClinicalSourceType,
     FactType,
 )
-from app.schemas.ocr import OCRResult, PrescriptionItem, LabMetricItem
-from app.schemas.nlp import BioNERResult
 from app.services.nlp_engine import nlp_engine
 
 logger = get_logger(__name__)

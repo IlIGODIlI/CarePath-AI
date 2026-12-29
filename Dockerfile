@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt || (COPY backend/requirements.txt ./backend_req.txt && pip install --no-cache-dir -r backend_req.txt)
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 

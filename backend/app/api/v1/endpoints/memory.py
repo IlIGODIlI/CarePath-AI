@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database.connections import get_db
+from app.core.security import owned_patient_id
 from app.services import memory_service
 
 router = APIRouter(prefix="/memory", tags=["CarePath Memory"])
 
 @router.get("/{patient_id}")
-def get_carepath_memory(patient_id: str, db: Session = Depends(get_db)):
+def get_carepath_memory(patient_id: str = Depends(owned_patient_id), db: Session = Depends(get_db)):
     """
     Retrieves the complete, aggregated CarePath Memory tree for a patient.
     Consolidates profile, consultations, symptoms, reports, medications,

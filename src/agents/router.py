@@ -1,4 +1,4 @@
-from src.agents.state import CarePathState, UrgencyLevel
+from src.agents.state import CarePathState
 from src.core.logging import logger
 
 _EMERGENCY_KEYWORDS = [

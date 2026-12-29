@@ -38,7 +38,7 @@ export default function LoginPage() {
     try {
       const data: any = await authService.login({ email, password });
       
-      const token = data.token || data.access_token || 'mock_jwt_token';
+      const token = data.token;
       const userProfile = data.user || {
         id: data.user_id || 'demo_user',
         email: email,

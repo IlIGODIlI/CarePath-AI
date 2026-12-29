@@ -1,5 +1,5 @@
 from typing import List, Union
-from pydantic import Field, field_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,11 +23,7 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
 
     # Security & Authentication
-    SECRET_KEY: str = "super_secret_temporary_key_change_in_production_1234567890"
-    ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 30
-    PASSWORD_SALT: str = "carepath_security_salt_2026"
+    # SECRET_KEY, ALGORITHM and ACCESS_TOKEN_EXPIRE_MINUTES are read in app/core/security.py
 
     # Network & Server
     HOST: str = "0.0.0.0"
@@ -48,7 +44,7 @@ class Settings(BaseSettings):
     # File Storage Settings
     UPLOAD_DIR: str = "./uploads"
     MAX_UPLOAD_SIZE_MB: int = 10
-    ALLOWED_UPLOAD_EXTENSIONS: List[str] = [".pdf", ".jpg", ".jpeg", ".png", ".txt"]
+    ALLOWED_UPLOAD_EXTENSIONS: List[str] = [".pdf", ".jpg", ".jpeg", ".png", ".txt", ".doc", ".docx"]
 
     # AI Model Provider Settings
     GEMINI_API_KEY: str = ""

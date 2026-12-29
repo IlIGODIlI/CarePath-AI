@@ -28,3 +28,7 @@ data/chroma_db/
 uploads/
 backend/carepath_local.db
 carepath_local.db
+
+# Generated
+*.egg-info/
+backend/data/chroma_db/

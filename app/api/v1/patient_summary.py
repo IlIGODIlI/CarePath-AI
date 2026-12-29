@@ -1,7 +1,6 @@
 """Patient Summary Generation API Endpoints."""
 
 from fastapi import APIRouter, Form, HTTPException, status
-from typing import Optional
 from starlette.concurrency import run_in_threadpool
 
 from app.schemas.patient_summary import PatientSummaryRequest, PatientSummaryReport

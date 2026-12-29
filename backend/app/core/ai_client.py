@@ -10,7 +10,6 @@ import os
 import json
 import httpx
 from typing import Dict, Any, Optional
-from app.core.config import settings
 from app.core.logging import logger
 
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent"

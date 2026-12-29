@@ -3,9 +3,8 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from database.connections import get_db
 from app.services import analysis_service
-from app.core.security import get_current_user, verify_patient_ownership, verify_resource_ownership
+from app.core.security import get_current_user, get_owned_or_404, owned_patient_id, verify_patient_ownership
 from database.models import AIAnalysis
-import uuid
 
 router = APIRouter(prefix="/analysis", tags=["Analysis"])
 
@@ -13,7 +12,8 @@ class AnalysisStartRequest(BaseModel):
     patient_id: str
 
 @router.post("/start")
-def start_analysis(req: AnalysisStartRequest, db: Session = Depends(get_db)):
+def start_analysis(req: AnalysisStartRequest, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    verify_patient_ownership(current_user, req.patient_id)
     try:
         analysis = analysis_service.start_analysis(db, req.patient_id)
         db.commit()
@@ -23,12 +23,13 @@ def start_analysis(req: AnalysisStartRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.get("/{analysis_id}")
-def get_analysis(analysis_id: str, db: Session = Depends(get_db)):
+def get_analysis(analysis_id: str, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    get_owned_or_404(db, AIAnalysis, analysis_id, current_user)
     analysis = analysis_service.get_analysis(db, analysis_id)
     if not analysis:
         raise HTTPException(status_code=404, detail="Analysis not found")
     return analysis
 
 @router.get("/history/{patient_id}")
-def get_analysis_history(patient_id: str, db: Session = Depends(get_db)):
+def get_analysis_history(patient_id: str = Depends(owned_patient_id), db: Session = Depends(get_db)):
     return analysis_service.get_analysis_history(db, patient_id)

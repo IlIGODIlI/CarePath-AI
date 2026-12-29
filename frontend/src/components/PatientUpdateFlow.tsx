@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { usePatient } from '../context/PatientContext';
+import { apiClient } from '../services/apiClient';
 import { Send, FileText, Pill, Activity, ChevronDown, ChevronUp, Stethoscope, Image as ImageIcon, Loader2 } from 'lucide-react';
 
 export const PatientUpdateFlow: React.FC = () => {
@@ -26,49 +27,31 @@ export const PatientUpdateFlow: React.FC = () => {
         setStatusText('Saving your update...');
         
         try {
-            // Send update to the new custom medical router
-            const res = await fetch('http://localhost:8000/api/v1/medical/update', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    patient_id: patient.id === 'demo_patient_id' ? '821d5ad3-e9a7-4c1a-88c8-fb19c8d61f8e' : patient.id, // Demo fallback
-                    update_type: updateType,
-                    content
-                })
-            });
-            
-            if (res.ok) {
-                setStatusText('Updating your timeline...');
-                await new Promise(r => setTimeout(r, 600)); // Visual spacing for polished feel
-                
-                setStatusText('Analyzing patient context & running AI agents...');
-                
-                // Trigger an analysis
-                await fetch('http://localhost:8000/api/v1/medical/analyze', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        patient_id: patient.id === 'demo_patient_id' ? '821d5ad3-e9a7-4c1a-88c8-fb19c8d61f8e' : patient.id
-                    })
-                });
-                
-                setStatusText('Your CarePath has been updated.');
-                setTimeout(() => {
-                    setContent('');
-                    setStatusText('');
-                    setIsOpen(false);
-                    window.location.reload(); // Refresh to show new state
-                }, 1500);
-            } else {
-                setStatusText('CarePath couldn\'t update your analysis right now.');
+            if (patient.id === 'demo_patient_id') {
+                setStatusText('Updates are not saved in demo mode.');
+                return;
             }
+            // apiClient adds the login token and the configured server address
+            await apiClient.post('/api/v1/medical/update', {
+                patient_id: patient.id,
+                update_type: updateType,
+                content,
+            });
+            setStatusText('Analyzing patient context & running AI agents...');
+            await apiClient.post('/api/v1/medical/analyze', { patient_id: patient.id });
+
+            setStatusText('Your CarePath has been updated.');
+            setTimeout(() => {
+                setContent('');
+                setStatusText('');
+                setIsOpen(false);
+                window.location.reload(); // Refresh to show new state
+            }, 1500);
         } catch (error) {
             console.error('Error submitting update:', error);
-            setStatusText('CarePath couldn\'t update your analysis right now.');
+            setStatusText(error instanceof Error ? error.message : 'CarePath couldn\'t update your analysis right now.');
         } finally {
-            if (statusText === 'CarePath couldn\'t update your analysis right now.') {
-                setIsSubmitting(false);
-            }
+            setIsSubmitting(false);
         }
     };
 

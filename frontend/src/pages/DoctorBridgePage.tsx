@@ -211,7 +211,7 @@ export default function DoctorBridgePage() {
                     </div>
                     <div>
                       <span className="font-bold text-brand-plum block">Profile Context</span>
-                      <span>Age {patient?.age || '28'} &bull; {patient?.gender || 'Female'}</span>
+                      <span>Age {patient?.age ?? 'not given'} &bull; {patient?.gender || 'Gender not given'}</span>
                     </div>
                   </div>
                 </div>

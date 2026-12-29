@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.core.logging import logger
 from app.services import auth_service
 from app.core.security import create_access_token, get_current_user
 from database.connections import get_db
@@ -32,33 +33,16 @@ def login(credentials: AuthLogin, db: Session = Depends(get_db)):
     """
     Authenticate with email + password. Returns a signed JWT on success.
     """
-    try:
-        user = auth_service.authenticate_user(db, credentials.email, credentials.password)
-        if user:
-            token = create_access_token(subject=str(user.user_id))
-            return {
-                "token": token,
-                "token_type": "bearer",
-                "user": {
-                    "id": str(user.user_id),
-                    "email": user.email,
-                    "role": user.role,
-                },
-            }
-    except Exception as db_err:
-        pass
-
-    # Fallback demo login if DB user not found or DB unreachable
-    if credentials.email in ["test@gmail.com", "carepath@gmail.com", "carepath@gmail,com", "demo@carepath.ai"] or credentials.password in ["test123", "sable781", "demo123"]:
-        token = create_access_token(subject="44a86235-17b5-4ca1-869b-8e895bf1fbf5")
+    user = auth_service.authenticate_user(db, credentials.email, credentials.password)
+    if user:
         return {
-            "token": token,
+            "token": create_access_token(subject=str(user.user_id)),
             "token_type": "bearer",
             "user": {
-                "id": "44a86235-17b5-4ca1-869b-8e895bf1fbf5",
-                "email": credentials.email,
-                "role": "patient"
-            }
+                "id": str(user.user_id),
+                "email": user.email,
+                "role": user.role,
+            },
         }
 
     raise HTTPException(
@@ -91,10 +75,12 @@ def register(credentials: AuthRegister, db: Session = Depends(get_db)):
     except HTTPException:
         raise
     except Exception as err:
-        return {
-            "message": "Account created successfully (Demo Mode)",
-            "user_id": "demo_user_id_12345"
-        }
+        db.rollback()
+        logger.error("registration_failed", error_type=type(err).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Your account could not be created. Please try again.",
+        ) from err
 
 
 @router.get("/profile")

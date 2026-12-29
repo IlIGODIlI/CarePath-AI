@@ -1,8 +1,10 @@
-from typing import Optional, List
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from database.connections import get_db
+from app.core.security import get_current_user, get_owned_or_404, owned_patient_id, verify_patient_ownership
+from database.models import CarePlan
 from app.services import careplan_service
 
 router = APIRouter(prefix="/careplans", tags=["Care Plans"])
@@ -24,13 +26,14 @@ class CarePlanStatusUpdate(BaseModel):
     status: str
 
 @router.post("/", status_code=201)
-def create_care_plan(data: CarePlanCreate, db: Session = Depends(get_db)):
+def create_care_plan(data: CarePlanCreate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    verify_patient_ownership(current_user, data.user_id)
     plan = careplan_service.create_care_plan(db, data.model_dump())
     return plan
 
 @router.get("/{patient_id}")
 def get_patient_care_plans(
-    patient_id: str,
+    patient_id: str = Depends(owned_patient_id),
     status: Optional[str] = Query(None, description="Filter by status e.g. ACTIVE, COMPLETED, ARCHIVED"),
     db: Session = Depends(get_db)
 ):
@@ -40,8 +43,10 @@ def get_patient_care_plans(
 def update_care_plan_status(
     plan_id: str,
     body: CarePlanStatusUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
+    get_owned_or_404(db, CarePlan, plan_id, current_user)
     updated = careplan_service.update_care_plan_status(db, plan_id, body.status)
     if not updated:
         raise HTTPException(status_code=404, detail="Care plan record not found")

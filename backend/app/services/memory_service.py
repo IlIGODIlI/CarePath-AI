@@ -1,8 +1,6 @@
 from typing import Dict, Any
 from sqlalchemy.orm import Session
 from database.crud import user_crud, clinical_crud, ai_crud, system_crud
-from database.models import User, PatientProfile
-import uuid
 
 from database.crud.utils import safe_uuid
 

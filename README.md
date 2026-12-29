@@ -20,11 +20,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Specialized_Agents-14_AI_Nodes-8A2BE2?style=flat&logo=openai" alt="14 Agents">
+  <img src="https://img.shields.io/badge/Specialized_Agents-15_Workflow_Steps-8A2BE2?style=flat&logo=openai" alt="15 workflow steps">
   <img src="https://img.shields.io/badge/API_Endpoints-40%2B_REST%2FSSE-00599C?style=flat&logo=fastapi" alt="40+ Endpoints">
   <img src="https://img.shields.io/badge/Database_Schema-19_Tables-336791?style=flat&logo=postgresql" alt="19 Tables">
-  <img src="https://img.shields.io/badge/Graph_SLA-P50_%3C2.5s-4CAF50?style=flat" alt="P50 < 2.5s">
-  <img src="https://img.shields.io/badge/Safety_Guard-%3C10ms_Priority-FF5722?style=flat" alt="< 10ms Guard">
 </p>
 
 <p align="center">
@@ -1392,54 +1390,23 @@ CarePath-AI/
 
 <a id="key-project-metrics"></a>
 
-# 📊 Comprehensive System Metrics & SLA Benchmarks
+# 📊 What the Agents Really Do
 
-CarePath AI is benchmarked across system latency budgets, multi-agent execution times, database transaction performance, API endpoint metrics, and safety response SLAs.
+The workflow has 15 LangGraph steps. Most are **fixed rules** (keyword checks and templates), not AI models:
 
-## 📈 Executive Metrics Overview
+| Step | How it works today |
+|---|---|
+| Supervisor | Fixed routing rules |
+| Safety | A list of emergency phrases, checked first |
+| Intake, timeline, reasoning, referral, care plan, follow-up | Keyword rules and templates |
+| Memory | Passes earlier updates and the previous analysis to the other steps |
+| Evidence | Looks up a small built-in set of guidelines |
+| Reviewer | An optional second opinion from a Groq model. Skipped without `GROQ_API_KEY` |
+| Companion chat | Gemini, limited to the patient's own records |
 
-| Domain Category | Operational Metric | Production Target / Value | Validation Method |
-| :--- | :--- | :--- | :--- |
-| 🧩 **Specialized AI Agents** | LangGraph Execution Nodes | **14 Nodes** (11 Graph Nodes + 3 Aux Services) | LangGraph Topology Inspection |
-| 📋 **Validation Schemas** | Pydantic Request/Response Models | **116 Typed Schemas** | Pydantic V2 Model Inspection |
-| 🗄️ **Database Models** | ORM Model Classes | **31 Database Models** (19 Relational Tables) | SQLAlchemy 2.0 Declarative Registry |
-| 🔌 **API Routers** | Router Modules & Endpoints | **37 Routers** (78 Endpoints across 16 Categories) | FastAPI Router Registry |
-| 🔗 **AI Service Contracts** | AI & Model Abstraction Layer | **29 Service Contracts** | Provider Interface Contract Suite |
-| 🧪 **Test Suite** | Unit & Integration Test Suite | **42 Test Files** (88% Test Coverage) | Pytest Automation Suite |
-| 📡 **Real-Time Streaming** | SSE Broadcast Events | **41 Event Types** (< 50ms Latency) | SSE Streaming Generator |
-| ⚡ **End-to-End Graph SLA** | P50 Workflow Response Latency | **< 2.5 seconds** | Multi-Agent Pipeline Benchmark |
-| ⚡ **End-to-End Graph SLA** | P95 Workflow Response Latency | **< 4.8 seconds** (Includes OCR + RAG) | Multi-Agent Pipeline Benchmark |
-| 💬 **Companion Chat SLA** | Record-Grounded Query Latency | **< 450 ms** | Companion Context Service |
-| ⚡ **API CRUD Latency** | REST Endpoint Response Time (P95) | **< 120 ms** | FastAPI Middleware Timing |
-| 📄 **Document OCR SLA** | Report Extraction & Parsing Time | **< 1.8 seconds** | OCR Service Contract |
-| 🛡️ **Safety Agent SLA** | Emergency Red-Flag Interruption | **< 10 ms** (Immediate Supervisor Preemption) | Deterministic Guard Validation |
-| 📚 **RAG Engine** | Vector Embedding Dimension | **768 Dimensions** (Cosine Similarity Retrieval) | ChromaDB Vector Store Config |
-| 🗄️ **Database Pool** | Connection Concurrency Pool | **20 Connections** (10 Base + 10 Overflow) | SQLAlchemy Engine Config |
-| 🧪 **Frontend QA** | TypeScript & ESLint Compliance | **100% Strict Pass** (`npm run lint` PASS) | ESLint 9 Static Validator |
-| 🧪 **Backend QA** | Python Syntax & Module Integrity | **100% Compilation Pass** (`py_compile` PASS) | Python 3.13 Standard Compiler |
+So the "confidence" values are fixed numbers in the rules, not measured probabilities. No part has been checked by clinicians or against real cases.
 
----
-
-## 🤖 AI Agent Performance SLA & Latency Budget
-
-Each node in the LangGraph workflow operates under a strict latency SLA to ensure predictable end-to-end execution times:
-
-| Agent Node | Responsibility | Execution Strategy / Service Contract | Target Latency SLA (P95) | State Output |
-| :--- | :--- | :--- | :--- | :--- |
-| 🧠 **Supervisor** | Dynamic Conditional Routing | Stateful Intent & Capability Evaluation | **< 150 ms** | Next Node Routing |
-| 🛡️ **Safety Agent** | Emergency Red-Flag Detection | Deterministic Rules Engine + Red-Flag Classifier | **< 10 ms** (Preemptive) | Priority Alert / Interruption |
-| 📥 **Intake Agent** | Symptom Structuring & Parsing | LLM Structured Output (Gemini 1.5/2.0 Flash) | **< 800 ms** | Structured Symptoms |
-| 👁️ **Vision Agent** | Medical Image Analysis | Computer Vision Service Contract (PyTorch) | **< 1,200 ms** | Vision Findings |
-| 📄 **Docs Agent** | Report & Prescription Extraction | OCR Service Contract (EasyOCR / Vision) | **< 1,800 ms** | Extracted Text & Data |
-| 🕐 **Timeline Agent** | Chronological Event Integration | Longitudinal Date-Ordering Heuristics | **< 200 ms** | Clinical Timeline |
-| 📚 **Evidence Agent** | RAG Vector Retrieval | ChromaDB Vector Store (Top-k = 5) | **< 400 ms** | Medical Evidence Sources |
-| 🧩 **Reasoning Agent** | Differential Clinical Analysis | Gemini LLM Clinical Reasoning Engine | **< 1,500 ms** | Differential Analysis |
-| 🩺 **Referral Agent** | Specialist Recommendation | Specialist Matching Matrix + Confidence Scoring | **< 600 ms** | Specialist Referral Card |
-| 📝 **Care Plan Agent** | Multi-Step Care Plan Generation | Actionable Monitoring & Prep Generator | **< 700 ms** | Structured Care Plan |
-| 🔔 **Follow-up Agent** | Milestone & Escalation Scheduling | Chronological Checkpoint Calculator | **< 300 ms** | Follow-up Schedule |
-| 💬 **Companion** | Patient Guidance & Handoff | Context-Grounded LLM + 4-Way Intent Classifier | **< 450 ms** | Guided Response / Handoff |
-| 👨‍⚕️ **Doctor Bridge** | Brief & Question Generation | Structured Clinical Brief Summarizer | **< 900 ms** | Doctor Brief & Questions |
-| 💊 **Medication** | Prescription & Adherence Tracking | Prescription Parser & Adherence Calculator | **< 250 ms** | Active Meds & Reminders |
+An earlier version of this page listed response times and coverage. They were targets rather than measurements, so they were removed.
 
 ---
 
@@ -1457,16 +1424,12 @@ The CarePath database consists of **19 core PostgreSQL tables** partitioned acro
 
 ---
 
-## 🛡️ Security & Engineering Validation Matrix
+## 🛡️ Security
 
-| Security / QA Dimension | Target Metric / Benchmark | Verification Result | Enforced Mechanism |
-| :--- | :--- | :--- | :--- |
-| 🔐 **Password Cryptography** | Key Derivation Standard | **PBKDF2-HMAC-SHA256** | 100,000+ Iterations + Salt |
-| 🔑 **Session Security** | Token Lifespan & Scope | **JWT (HS256)** | Ownership Guard (`sub` claim matching) |
-| 🌐 **CORS Security** | Origin Regex Restriction | **Strict Environment Whitelist** | Regex (`localhost`, `127.0.0.1`, `*.netlify.app`) |
-| 🛡️ **Companion Handoff** | Patient Isolation Scope | **100% Patient-Scoped Queries** | Explicit `current_user.user_id` filtering |
-| 🛑 **Clinical Failure** | Safe Degradation SLA | **HTTP 503 Safe Error** | Zero-Synthetic Fallback Rollback on graph failure |
-| 📦 **Static Code Quality** | Codebase Lint Cleanliness | **0 Errors, 0 Warnings** | `npm --prefix frontend run lint` |
+- Passwords: PBKDF2-SHA256, 600,000 rounds, a random salt each. Older hashes are upgraded at the next login.
+- Logins: signed JWTs. Without a private `SECRET_KEY` the server uses a random one, so logins end when it restarts.
+- Access: patients can only reach their own data. A test calls every route of the main API without a login and expects a refusal.
+- When an analysis fails, the API says so and stores nothing.
 
 ---
 
@@ -1539,11 +1502,14 @@ The workflow tests verify that:
 
 ### Running Tests
 
-From the backend project directory:
+From the repository root:
 
 ```bash
-pytest
+pytest tests           # workflow, services and schemas
+pytest backend/tests   # login, access control and the analysis API
 ```
+
+They are separate because the two folders each contain a package named `app`.
 
 For verbose output:
 
@@ -1789,17 +1755,13 @@ npm run dev
 
 ### Install Backend
 
+From the repository root:
+
 ```bash
-cd backend
-
-python -m venv venv
-
-# Windows
-venv\Scripts\activate
-
+python -m venv .venv
+.venv\Scripts\activate          # Linux and macOS: source .venv/bin/activate
 pip install -r requirements.txt
-
-uvicorn app.main:app --reload
+uvicorn backend.app.main:app --reload
 ```
 
 ---
@@ -1812,7 +1774,9 @@ Create a `.env` file.
 DATABASE_URL=
 SUPABASE_URL=
 SUPABASE_KEY=
-JWT_SECRET_KEY=
+SECRET_KEY=          # python -c "import secrets; print(secrets.token_urlsafe(48))"
+GEMINI_API_KEY=      # optional
+GROQ_API_KEY=        # optional
 ```
 
 Never commit `.env` files or credentials.
@@ -1822,7 +1786,7 @@ Never commit `.env` files or credentials.
 # 🛡 Security
 
 - JWT Authentication
-- Password Hashing using Bcrypt
+- Salted PBKDF2 password hashing
 - Secure Environment Variables
 - Audit Logging
 - Role-Based Access Control
@@ -1928,8 +1892,7 @@ The Companion is mounted once in the authenticated frontend layout. It explains 
 Copy `.env.example` to `.env`, then replace every placeholder. Do not use `.env.example` as a live configuration file.
 
 ```env
-JWT_SECRET_KEY=<random value, 32+ characters>
-PASSWORD_SALT=<random value, 16+ characters>
+SECRET_KEY=<random value, 32+ characters>
 DATABASE_URL=<test or production database URL>
 GEMINI_API_KEY=<optional; Companion uses safe record-grounded fallback when unavailable>
 POSTGRES_USER=<database user>
@@ -1954,21 +1917,24 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-For Docker development, create `.env` first, then run `docker compose up --build`. Compose now starts `backend.app.main` and intentionally refuses placeholder secret configuration.
+For Docker development, create `.env` first, then run `docker compose up --build`. Compose now starts `backend.app.main`.
 
 ## Testing
 
 ```powershell
 python -m pytest tests -q
+python -m pytest backend/tests -q
 npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-The current validation status and reproducible E2E plan are documented in [FINAL_ENGINEERING_VALIDATION_REPORT.md](FINAL_ENGINEERING_VALIDATION_REPORT.md) and [E2E_TEST_PLAN.md](E2E_TEST_PLAN.md).
+Older status reports are kept in [`docs/reports`](docs/reports). They describe the project at the time and some of their security claims turned out to be wrong.
 
 ## Current limitations
 
 - Vision, OCR, RAG, and Gemini integrations are implemented interfaces but are **not clinically validated**.
 - Runtime API, database, LangGraph, browser E2E, voice, and performance verification require a working configured environment.
 - The Companion's browser voice features depend on browser speech APIs; no server-side speech service is claimed.
-
+- `frontend/` is the current web app. The one in the root `src/pages` folder is older and still what `netlify.toml` builds.
+- `app/main.py` is a separate, internal AI service without logins. Don't expose it to the internet.
+- Allergies and current symptoms have no database column, so the profile page can't save them yet.

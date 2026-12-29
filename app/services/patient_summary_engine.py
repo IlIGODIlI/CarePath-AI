@@ -10,7 +10,6 @@ from __future__ import annotations
 import time
 from typing import List, Optional, Set, Dict
 
-from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.interfaces import PatientSummaryService, ServiceHealthStatus, ServiceAvailability
 from app.core.prompt_safety import sanitize_untrusted_text, detect_prompt_injection
@@ -25,7 +24,6 @@ from app.schemas.patient_summary import (
     FactVsInference,
     SummaryConfidence,
 )
-from app.schemas.ocr import OCRResult, PrescriptionItem, LabMetricItem
 from app.schemas.nlp import BioNERResult
 from app.schemas.rag import RAGQueryResponse
 from app.services.nlp_engine import nlp_engine

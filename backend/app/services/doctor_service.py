@@ -1,4 +1,4 @@
-from typing import Any, List, Optional
+from typing import List
 from sqlalchemy.orm import Session
 from database.crud import clinical_crud, ai_crud, system_crud
 from database.models import Visit, Feedback, Recommendation

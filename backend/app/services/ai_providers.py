@@ -10,7 +10,6 @@ from abc import ABC, abstractmethod
 from typing import Dict, Any, Optional
 from app.core.ai_client import generate_gemini_json
 from app.core.groq_client import review_with_groq
-from app.schemas.review_schema import GroqReviewResult
 from app.core.logging import logger
 
 

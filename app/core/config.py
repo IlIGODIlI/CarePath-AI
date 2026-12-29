@@ -12,6 +12,9 @@ class Settings(BaseSettings):
 
     # API Keys
     GEMINI_API_KEY: str = ""
+    GROQ_API_KEY: str = ""
+    GROQ_MODEL: str = "groq/compound"
+    GROQ_API_URL: str = "https://api.groq.com/openai/v1/chat/completions"
 
     # Paths
     CHROMA_PERSIST_DIRECTORY: str = "./data/chroma_db"
@@ -22,6 +25,7 @@ class Settings(BaseSettings):
 
     # Upload & Request Limits
     MAX_UPLOAD_SIZE_MB: int = 20
+    ALLOWED_UPLOAD_EXTENSIONS: list[str] = [".pdf", ".jpg", ".jpeg", ".png", ".txt", ".doc", ".docx"]
     REQUEST_TIMEOUT_SECONDS: int = 60
 
     # ChromaDB

@@ -6,7 +6,6 @@ for local development, ensuring PHI safety and trace ID correlation across API e
 """
 
 import logging
-import sys
 import structlog
 from app.core.config import settings
 

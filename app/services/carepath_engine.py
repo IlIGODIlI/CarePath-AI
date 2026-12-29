@@ -17,7 +17,7 @@ from app.services.rag_engine import rag_engine
 
 from app.core.config import settings
 from app.core.logging import get_logger
-from app.core.interfaces import ClinicalSynthesisService, ServiceHealthStatus, ServiceAvailability
+from app.core.interfaces import ClinicalSynthesisService, ServiceHealthStatus
 
 logger = get_logger(__name__)
 

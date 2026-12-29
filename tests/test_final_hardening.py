@@ -12,9 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_clinical_graph_failure_does_not_persist_a_fallback_analysis():
     source = (ROOT / "backend/app/api/v1/endpoints/medical.py").read_text(encoding="utf-8")
-    assert "await carepath_graph.ainvoke(initial_state)" in source
+    assert "await carepath_graph.ainvoke(state_in)" in source
     assert "AI analysis is temporarily unavailable" in source
-    assert "final_state = initial_state" not in source
+    assert "final_state = dict(" not in source
 
 
 def test_companion_new_clinical_needs_route_to_existing_medical_workflow():

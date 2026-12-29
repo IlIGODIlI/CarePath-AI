@@ -1,8 +1,6 @@
-import asyncio
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 from src.agents.state import CarePathState, EvidenceItem, UrgencyCategory
-from src.config import settings
 from src.core.logging import logger
 
 

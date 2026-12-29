@@ -9,9 +9,8 @@ from __future__ import annotations
 
 import re
 import time
-from typing import List, Optional, Set, Dict, Tuple
+from typing import List, Set, Tuple
 
-from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.interfaces import DoctorFeedbackService, ServiceHealthStatus, ServiceAvailability
 from app.core.prompt_safety import sanitize_untrusted_text, detect_prompt_injection
@@ -27,7 +26,6 @@ from app.schemas.doctor_feedback import (
     DoctorStatementType,
     MemoryCategory,
 )
-from app.schemas.patient_summary import PatientSummaryReport
 
 logger = get_logger(__name__)
 

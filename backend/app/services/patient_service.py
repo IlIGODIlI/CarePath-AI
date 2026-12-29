@@ -2,12 +2,12 @@ from typing import Any, Optional, List
 from sqlalchemy.orm import Session
 from database.crud import user_crud
 from database.models import PatientProfile
-import uuid
 from datetime import datetime, timezone, date
 
 from database.crud.utils import safe_uuid
 
-def calculate_dob(data: dict) -> date:
+def calculate_dob(data: dict) -> Optional[date]:
+    """Return the date of birth, or None when it isn't known. It is never guessed."""
     dob_val = data.get("date_of_birth") or data.get("dob")
     if dob_val:
         if isinstance(dob_val, date):
@@ -27,8 +27,7 @@ def calculate_dob(data: dict) -> date:
         except (ValueError, TypeError):
             pass
             
-    today = date.today()
-    return date(today.year - 30, 1, 1)
+    return None
 
 def create_patient(session: Session, user_id: Any, data: dict) -> PatientProfile:
     now = datetime.now(timezone.utc)
@@ -43,8 +42,8 @@ def create_patient(session: Session, user_id: Any, data: dict) -> PatientProfile
         first_name=data.get("first_name", ""),
         last_name=data.get("last_name", ""),
         date_of_birth=calculate_dob(data),
-        gender=data.get("gender", "Male"),
-        blood_group=data.get("blood_type", data.get("blood_group", "O+")),
+        gender=data.get("gender"),
+        blood_group=data.get("blood_type", data.get("blood_group")),
         medical_summary=data.get("medical_history", data.get("medical_summary", "")),
         created_at=now,
         updated_at=now
@@ -77,8 +76,8 @@ def update_patient(session: Session, user_id: Any, data: dict) -> Optional[Patie
             first_name=first_name,
             last_name=last_name,
             date_of_birth=dob,
-            gender=data.get("gender", "Male"),
-            blood_group=data.get("blood_type", data.get("blood_group", "O+")),
+            gender=data.get("gender"),
+            blood_group=data.get("blood_type", data.get("blood_group")),
             medical_summary=data.get("medical_history", data.get("medical_summary", "")),
             created_at=now,
             updated_at=now

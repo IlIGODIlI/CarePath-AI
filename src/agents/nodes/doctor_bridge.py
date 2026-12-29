@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Dict, Any, List
+from typing import Dict, Any
 from src.agents.state import CarePathState
 from src.core.logging import logger
 
